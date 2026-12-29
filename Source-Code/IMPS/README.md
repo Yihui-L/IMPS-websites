@@ -1,10 +1,50 @@
-# IMPS — Integrated modeling program for stellarators
+# IMPS — Integrated Modeling Program for Stellarators
 
-IMPS 组织仿星器稳态设计中的平衡、输运和外部优化。既可按 [模块目录](modules/README.md) 分步运行，也可自动执行 VMEC ⇄ T3D-lyh 热压强反馈。DESC 或 SIMSOPT 负责外部优化，IMPS 不内置优化器。先看 [IMPS框架流程图](https://yihui-l.github.io/IMPS-websites/Source-Code/workflow.html) 或 [本地交接说明](AGENTS.md)。
+IMPS 面向仿星器稳态运行方案设计。每个模块使用自己的输入和输出文件，人工或 Agent 在模块间完成交接。独立运行不需要统一的顶层输入文件。
 
-## 快速开始
+## 使用手册
 
-在本目录工作。Linux 下使用 Python ≥ 3.11（建议 3.12 的独立环境），按 [构建说明](modules/VMEC/IMPS-BUILD.md) 准备兼容的 `xvmec2000` 并加入 PATH。先跑固定边界，示例中的 W7-X 自由边界真空场需另外提供。
+[IMPS框架流程图](https://yihui-l.github.io/IMPS-websites/Source-Code/workflow.html) · [程序下载与编译](https://yihui-l.github.io/IMPS-websites/Source-Code/install.html) · [模块间数据交接](https://yihui-l.github.io/IMPS-websites/Source-Code/ipo.html) · [离线运行与维护协议](AGENTS.md)
+
+## 功能介绍
+
+| 计算路径 | 给定条件 | 计算与交付 |
+| --- | --- | --- |
+| [正向平衡-输运迭代](https://yihui-l.github.io/IMPS-websites/Source-Code/coupling.html) | 初始剖面、边界条件、供料和加热模型 | 求平衡 → T3D 演化剖面 → 重建热压强 → 重算平衡。在新几何上复算输运，直到平衡与剖面自洽。 |
+| [逆向平衡-输运求源](https://yihui-l.github.io/IMPS-websites/Source-Code/inverse.html) | 目标密度、温度、通量模型及已知源 | 由目标压强求匹配平衡，冻结剖面，用 T3D 计算维持稳态所需的外源及调整量，不推进时间。 |
+| [外嵌优化](https://yihui-l.github.io/IMPS-websites/Source-Code/optimization.html) | 设计变量、目标函数和物理或工程约束 | DESC 或 SIMSOPT 评估候选、更新边界或线圈，再按选定路径复算平衡与输运。 |
+
+优化和输运可以异步推进。最终须在同一设计上复核平衡、剖面或源需求，以及指定的稳定性、磁岛、自举电流和工程约束。IMPS 不内置优化器。
+
+## 程序模块
+
+- [VMEC](modules/VMEC/) / [DESC](modules/DESC/)：同一层级的三维平衡程序，均可求固定或自由边界平衡。向 T3D 传递 WOUT 或选定的 DESC HDF5 平衡。
+- [T3D](modules/T3D-lyh/)：采用改进版 T3D-lyh。正向输出剖面、通量和源项；逆向输出所需粒子源或能量源。
+- [SFINCS](modules/SFINCS/)：按磁面求新经典输运与电流。T3D 内置 SFINCS 接口需要未缩放的 VMEC 格式 WOUT，不能直接使用 DESC 原生 HDF5。
+- [IMPS-IO](modules/IMPS-IO/README.md)：准备几何输入、将正向稳态热压强写回 VMEC、导出已收敛候选。压强返回 DESC 或将逆向需求交给优化器时需另外组织输入。
+
+[模块版本与许可](modules/README.md) · [验证记录](tests/VALIDATION.md)
+
+## 独立逆向示例
+
+[T3D 原生 W7-X 输入](modules/T3D-lyh/tests/regression/inverse-w7x-relu.in) 引用[随附平衡](modules/T3D-lyh/tests/data/wout_w7x.nc)，仅反求氢离子能量源。在安装依赖后，从本目录执行：
+
+```sh
+(
+  set -eu
+  cd modules/T3D-lyh
+  mkdir -p ../../runs
+  inv_dir=$(mktemp -d ../../runs/inverse-XXXXXXXX)
+  cp tests/regression/inverse-w7x-relu.in "$inv_dir/w7x.in"
+  python3 -m t3d "$inv_dir/w7x.in"
+)
+```
+
+从新建目录的 `w7x.inverse.nc` 或 `w7x.inverse.csv` 读取所需外源 `required_external` 和扣除已有外源后的调整量 `additional`。此例演示给定几何上的收支反演，不证明目标剖面与该几何自洽，也不证明工程可达性。
+
+## 可选：自动运行 VMEC–T3D 正向示例
+
+以下示例从本目录运行，使用已有驱动和配置。Linux 下使用 Python ≥ 3.11（建议 3.12 的独立环境），按 [构建说明](modules/VMEC/IMPS-BUILD.md) 准备兼容的 `xvmec2000` 并加入 PATH。先跑固定边界，示例中的 W7-X 自由边界真空场需另外提供。
 
 ```sh
 python3 -m pip install -r requirements.txt
@@ -14,9 +54,9 @@ python3 tools/verify_run.py runs/fixed
 python3 modules/IMPS-IO/convert.py handoff --run runs/fixed --out stage/export
 ```
 
-不指定 `--out` 时自动创建 `runs/<UTC时间戳>/`。默认使用 python3 及随附的 T3D-lyh，可用 `IMPS_PYTHON`、`IMPS_EXTRA_PACKAGES` 或 TOML 中的 `transport.python`、`transport.dependency_path` 调整。含斜杠的程序路径及模板、源码路径相对于原始 TOML；不含斜杠的程序名从 PATH 解析。独立命令见 [IMPS-IO](modules/IMPS-IO/README.md)。
+不指定 `--out` 时自动创建 `runs/<UTC时间戳>/`。默认使用 python3 及随附的 T3D，可用 `IMPS_PYTHON`、`IMPS_EXTRA_PACKAGES` 或 TOML 中的 `transport.python`、`transport.dependency_path` 调整。含斜杠的程序路径及模板、源码路径相对于原始 TOML；不含斜杠的程序名从 PATH 解析。独立命令见 [IMPS-IO](modules/IMPS-IO/README.md)。
 
-## IPO 与接口
+### 正向驱动的输入与输出
 
 - **输入**：顶层 TOML 负责后端、资源、反馈与容差；相对于 TOML 路径引用原生 VMEC 和 T3D 输入。模板里的物理设置是各自模块的输入；驱动负责几何路径和下一轮剖面初猜。VMEC 必须有完整的 `input.*`（自由边界另需配套 MGRID 与 EXTCUR），不能只给 `wout.nc`。
 - **过程**：先运行模板得到平衡。每轮在唯一的 `G[k]` 上求稳态输运。总热压强 `p[Pa]=1.602176634e-16 Σ n_s[m^-3] T_s[keV]` 包含所有组分（包括被固定的电子）。从 T3D 节点坐标 `rho=sqrt(s)` 映射至全域 `s`。第一版用平坦轴区及全域形状保持插值连接给定 LCFS 压强；外区非输运预测。可选欠松弛后送 VMEC，只替换热压强，保留模板的边界和电流或旋转变换约束。
@@ -24,11 +64,11 @@ python3 modules/IMPS-IO/convert.py handoff --run runs/fixed --out stage/export
 - **输出**：`inputs.json` 和实际原生输入记录来源；`convergence.csv` 每行一轮；`iter_*/state.nc` 保存几何文件及哈希、物种列表、T3D 原始 rho 节点、SI 密度、keV 温度、全域 s 及输入/目标压强；`transport_metrics.json` 为验收诊断。原生 `wout*.nc`、输运结果和日志按阶段原样保留。最终 `result.json` 指明经过复核的几何和剖面文件。失败时看最后一轮原生日志和 JSON；运行不覆盖已有结果。当前尚无跨作业自动恢复。
 - **对照模式**：`--fixed-geometry` 只跑初始平衡上的一次输运，不反馈压力；结果标为 `fixed_geometry_only`，不是集成自洽解。
 
-## 模块
+### 正向驱动的适配器
 
 `imps/workflow.py` 管理调用顺序和收敛；`imps/coupling.py` 负责物理量转换；`imps/records.py` 负责通用输出；`imps/t3d.py` 为输运适配器，`imps/vmec.py` 和 `imps/vmec_free.py` 分别对接固定边界和自由边界 VMEC。新增后端只需实现同样的状态接口并登记于 `modules()`。平衡适配器提供 initial_equilibrium / run_equilibrium / read_geometry；输运提供 run_transport，接收平衡工件与初猜并返回 rho、物种、n、T 和稳态诊断。目前登记的后端为 `t3d`、`vmec_fixed` 和 `vmec_free`。
 
-## 示例的物理边界
+### 示例的物理边界
 
 W7-X 固定边界验证模板与 T3D 官方回归用的已发布 wout 不等价。固定密度、只演化离子温度、电子温度作为给定热库的例子并非电子与离子两条能量方程同时闭合。几何变化后通量与体积积分重新计算；首版没有求解真实瞬态中的压缩功或移动网格守恒问题。
 
