@@ -15,17 +15,25 @@ PAGES = {
     "home": "IMPS",
     "index": "使用手册",
     "workflow": "IMPS框架流程图",
-    "ipo": "运行与输入参考",
-    "coupling": "平衡–输运迭代",
-    "optimization": "外部优化与联合复核",
-    "vmec": "VMEC · 磁流体平衡",
-    "desc": "DESC · 平衡与设计",
-    "t3d": "T3D-lyh · 剖面演化",
-    "sfincs": "SFINCS · 新经典输运",
-    "io": "IMPS-IO · 数据转换",
+    "install": "程序下载与编译",
+    "ipo": "模块间数据交接",
+    "coupling": "正向平衡-输运迭代",
+    "inverse": "逆向平衡-输运求源",
+    "optimization": "外嵌优化",
+    "vmec": "VMEC",
+    "desc": "DESC",
+    "t3d": "T3D",
+    "sfincs": "SFINCS",
+    "io": "IMPS-IO",
     "search": "搜索手册",
 }
-CHAPTERS = list(PAGES)[:-1]
+GROUPS = {
+    "manual": ("使用手册", ("workflow", "install", "ipo")),
+    "functions": ("功能介绍", ("coupling", "inverse", "optimization")),
+    "modules": ("程序模块", ("vmec", "desc", "t3d", "sfincs", "io")),
+}
+PARENT = {key: group for group, (_, keys) in GROUPS.items() for key in keys}
+CHAPTERS = ["home", "index", *PARENT]
 
 
 def path(key):
@@ -50,16 +58,25 @@ def render(key, body):
         href = home if k == "home" else prefix + path(k).name
         return f'<a href="{href}"{here}{kind}>{label or PAGES[k]}</a>'
 
-    links = "\n".join(f"        <li>{link(k)}</li>" for k in CHAPTERS[2:])
+    def parent_link(group):
+        if group == "manual":
+            return link("index")
+        return f'<a href="{prefix}index.html#{group}">{GROUPS[group][0]}</a>'
+
+    groups = []
+    for group, (_, keys) in GROUPS.items():
+        items = "\n".join(f"        <li>{link(k)}</li>" for k in keys)
+        groups.append(f'    <section><h2>{parent_link(group)}</h2>\n      <ul>\n{items}\n      </ul>\n    </section>')
+    links = "\n".join(groups)
     crumbs = [link("home", "手册首页")]
     if key != "home":
-        if key not in ("index", "search"):
-            crumbs.append(link("index"))
+        if key in PARENT:
+            crumbs.append(parent_link(PARENT[key]))
         crumbs.append(title)
     trail = '<span aria-hidden="true">›</span>'.join(crumbs)
     scripts = order = ""
     if key == "search":
-        scripts = '<script defer src="search-index.js"></script>\n  <script defer src="search.js"></script>'
+        scripts = '\n  <script defer src="search-index.js"></script>\n  <script defer src="search.js"></script>'
     else:
         i = CHAPTERS.index(key)
         prev_link = link(CHAPTERS[i - 1], "← " + PAGES[CHAPTERS[i - 1]], "prev") if i else ""
@@ -74,8 +91,7 @@ def render(key, body):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title} · IMPS 仿星器集成建模手册</title>
   <link rel="canonical" href="{canonical}">
-  <link rel="stylesheet" href="{prefix}styles.css">
-  {scripts}
+  <link rel="stylesheet" href="{prefix}styles.css">{scripts}
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
@@ -93,12 +109,7 @@ def render(key, body):
     </form>
   </div>
   <nav class="side-toc" aria-label="全站目录">
-    <section>
-      <h2>{link("index")}</h2>
-      <ul>
 {links}
-      </ul>
-    </section>
   </nav>
 </aside>
 <div class="doc-body" id="top"><div class="doc-sheet">
@@ -138,7 +149,10 @@ class Chapter(HTMLParser):
         body = " ".join(" ".join(self.words).split())
         if self.title or body:
             url = "../index.html" if self.key == "home" else path(self.key).name
-            self.sections.append([url + self.anchor, PAGES[self.key], self.title.strip(), body])
+            page = PAGES[self.key]
+            if self.key in PARENT:
+                page = GROUPS[PARENT[self.key]][0] + " › " + page
+            self.sections.append([url + self.anchor, page, self.title.strip(), body])
         self.words = []
 
     def handle_starttag(self, tag, attrs):
@@ -210,6 +224,12 @@ def build(check):
         for ref in doc.refs:
             dest = urlsplit(ref)
             if dest.scheme == "https":
+                for part in ("blob", "tree"):
+                    prefix = f"{GITHUB}/{part}/main/"
+                    if ref.startswith(prefix):
+                        source = (ROOT / ref[len(prefix):].split("#")[0]).resolve()
+                        if ROOT not in source.parents or not source.exists():
+                            raise ValueError(f"{page.name}: missing public source {ref}")
                 continue
             target = (page.parent / dest.path).resolve() if dest.path else page
             if (dest.scheme or dest.netloc or ROOT not in target.parents or

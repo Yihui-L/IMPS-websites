@@ -6,7 +6,6 @@
   <title>使用手册 · IMPS 仿星器集成建模手册</title>
   <link rel="canonical" href="https://yihui-l.github.io/IMPS-websites/Source-Code/index.html">
   <link rel="stylesheet" href="styles.css">
-  
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
@@ -24,18 +23,27 @@
     </form>
   </div>
   <nav class="side-toc" aria-label="全站目录">
-    <section>
-      <h2><a href="index.html" aria-current="page">使用手册</a></h2>
+    <section><h2><a href="index.html" aria-current="page">使用手册</a></h2>
       <ul>
         <li><a href="workflow.html">IMPS框架流程图</a></li>
-        <li><a href="ipo.html">运行与输入参考</a></li>
-        <li><a href="coupling.html">平衡–输运迭代</a></li>
-        <li><a href="optimization.html">外部优化与联合复核</a></li>
-        <li><a href="vmec.html">VMEC · 磁流体平衡</a></li>
-        <li><a href="desc.html">DESC · 平衡与设计</a></li>
-        <li><a href="t3d.html">T3D-lyh · 剖面演化</a></li>
-        <li><a href="sfincs.html">SFINCS · 新经典输运</a></li>
-        <li><a href="io.html">IMPS-IO · 数据转换</a></li>
+        <li><a href="install.html">程序下载与编译</a></li>
+        <li><a href="ipo.html">模块间数据交接</a></li>
+      </ul>
+    </section>
+    <section><h2><a href="index.html#functions">功能介绍</a></h2>
+      <ul>
+        <li><a href="coupling.html">正向平衡-输运迭代</a></li>
+        <li><a href="inverse.html">逆向平衡-输运求源</a></li>
+        <li><a href="optimization.html">外嵌优化</a></li>
+      </ul>
+    </section>
+    <section><h2><a href="index.html#modules">程序模块</a></h2>
+      <ul>
+        <li><a href="vmec.html">VMEC</a></li>
+        <li><a href="desc.html">DESC</a></li>
+        <li><a href="t3d.html">T3D</a></li>
+        <li><a href="sfincs.html">SFINCS</a></li>
+        <li><a href="io.html">IMPS-IO</a></li>
       </ul>
     </section>
   </nav>
@@ -45,27 +53,28 @@
   <main id="main" class="document">
     <h1>使用手册</h1>
     <div class="topic">
-<p>IMPS 的调用单元是一个具有原生输入和明确输出的程序。使用者可以独立执行单个程序，也可以让驱动重复调用已适配的模块。先看<a href="workflow.html">IMPS框架流程图</a>，再按已有文件选择入口。</p>
-<h2 id="modules">模块输入输出表<a class="headerlink" aria-label="链接至模块输入输出表" href="#modules">¶</a></h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="程序模块与输入输出">
-<table>
-<thead><tr><th scope="col">模块</th><th scope="col">输入</th><th scope="col">过程与输出</th><th scope="col">调用方式</th></tr></thead>
-<tbody>
-<tr><th scope="row"><a href="vmec.html">VMEC</a></th><td><code>input.*</code>；自由边界另需 MGRID 和线圈电流</td><td>求解三维平衡，生成 <code>wout_*.nc</code></td><td>独立或驱动调用</td></tr>
-<tr><th scope="row"><a href="t3d.html">T3D-lyh</a></th><td>原生 <code>.in</code>、平衡文件、初始剖面</td><td>计算各组分径向剖面、源和通量，输出诊断</td><td>独立或受限配置下驱动调用</td></tr>
-<tr><th scope="row"><a href="desc.html">DESC</a></th><td>平衡输入或已有 DESC 状态</td><td>求解或优化平衡，保存原生 HDF5 状态</td><td>原生程序或 Python 脚本</td></tr>
-<tr><th scope="row"><a href="sfincs.html">SFINCS</a></th><td><code>input.namelist</code>、磁面几何和局域组分参数</td><td>求解漂移动力学方程，输出 <code>sfincsOutput.h5</code> 等诊断</td><td>独立；不在默认迭代内</td></tr>
-<tr><th scope="row"><a href="io.html">IMPS-IO</a></th><td>平衡与输运模板，或 IMPS 运行目录</td><td>准备输运输入或导出设计评估所需状态</td><td>独立转换命令</td></tr>
-</tbody></table>
-</div>
-<h2 id="entry">按已有文件选择入口<a class="headerlink" aria-label="链接至按已有文件选择入口" href="#entry">¶</a></h2>
+<p>每个模块都能按原生输入、计算和输出（IPO）独立使用。先根据已知量选一条计算路径，再按模块间的数据关系准备输入。</p>
+<h2 id="entry">使用顺序<a class="headerlink" aria-label="链接至使用顺序" href="#entry">¶</a></h2>
+<ol>
+<li>查看<a href="workflow.html">IMPS框架流程图</a>，选择平衡程序、边界模式和输运方向。</li>
+<li>按<a href="install.html">程序下载与编译</a>配置本次需要的模块。采用已有结果接续计算时，从对应的输出文件开始。</li>
+<li>参照<a href="ipo.html">模块间数据交接</a>整理下游输入，按设计编号和迭代轮次保存原始文件、转换结果和验收记录。</li>
+</ol>
+<h2 id="functions">功能介绍<a class="headerlink" aria-label="链接至功能介绍" href="#functions">¶</a></h2>
 <ul>
-<li><strong>只有 VMEC 平衡输出：</strong>用 <a href="io.html#geometry">geometry</a> 生成 T3D-lyh 输入。没有原生平衡模板时只能在给定几何上求输运，不能按原约束重算 VMEC。</li>
-<li><strong>有完整的平衡和输运模板：</strong>按<a href="ipo.html">运行与输入参考</a>准备环境，先验证单轮输运，再启动稳态反馈。</li>
-<li><strong>有一轮或多轮的迭代结果：</strong>读 <code>result.json</code> 与 <code>convergence.csv</code>，确认可用状态，再按<a href="optimization.html">外部优化与联合复核</a>交接。</li>
+<li><a href="coupling.html">正向平衡-输运迭代</a>：已知源项和输运模型，预测稳态剖面并反馈压强。</li>
+<li><a href="inverse.html">逆向平衡-输运求源</a>：已知目标剖面和输运模型，计算维持该剖面所需的外源分布。</li>
+<li><a href="optimization.html">外嵌优化</a>：由 DESC 或 SIMSOPT 调整设计，并在同一候选上复核约束。</li>
 </ul>
-<h2 id="scope">源码与运行边界<a class="headerlink" aria-label="链接至源码与运行边界" href="#scope">¶</a></h2>
-<p>公开源码位于 <a href="https://github.com/Yihui-L/IMPS-websites/tree/main/Source-Code/IMPS">Source-Code/IMPS</a>。其中 <code>modules/</code> 保存程序源码，<code>imps/</code> 管理自动调用、热压强计算与结果记录。模块目录存在不等于已有自动调用接口，也不表示已经安装可执行程序。各程序的许可及引用以相应源码随附说明为准。</p>
+<h2 id="modules">程序模块<a class="headerlink" aria-label="链接至程序模块" href="#modules">¶</a></h2>
+<dl class="reading-list">
+<div><dt><a href="vmec.html">VMEC</a> / <a href="desc.html">DESC</a></dt><dd>三维平衡。两者均可计算固定边界或自由边界平衡，原生文件格式不同。</dd></div>
+<div><dt><a href="t3d.html">T3D</a></dt><dd>一维径向输运。选择正向演化或逆向求源。</dd></div>
+<div><dt><a href="sfincs.html">SFINCS</a></dt><dd>局域新经典计算。提供选定磁面的输运量和电流诊断。</dd></div>
+<div><dt><a href="io.html">IMPS-IO</a></dt><dd>连接平衡与输运文件，重建热压强或导出候选。</dd></div>
+</dl>
+<h2 id="scope">使用范围<a class="headerlink" aria-label="链接至使用范围" href="#scope">¶</a></h2>
+<p>按模块运行不要求一份统一的顶层输入文件。程序接口的适用范围和已验证路径见<a href="workflow.html#independent">模块接入说明</a>；各模块许可证和版本见<a href="https://github.com/Yihui-L/IMPS-websites/blob/main/Source-Code/IMPS/modules/README.md">源码清单</a>。</p>
     </div>
     <nav aria-label="章节导览" class="reading-order"><a href="../index.html" rel="prev">← IMPS</a><a href="workflow.html" rel="next">IMPS框架流程图 →</a></nav>
   </main>

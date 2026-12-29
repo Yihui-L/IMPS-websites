@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>逆向平衡-输运求源 · IMPS 仿星器集成建模手册</title>
+  <link rel="canonical" href="https://yihui-l.github.io/IMPS-websites/Source-Code/inverse.html">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<aside class="doc-sidebar sidebar" id="doc-sidebar" aria-label="手册目录">
+  <div class="side-head">
+    <a href="../index.html" class="side-brand">
+      <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/>
+        <ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/>
+        <ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/>
+      </svg><span>IMPS<small>仿星器集成建模手册</small></span>
+    </a>
+    <form class="side-search" role="search" action="search.html" method="get">
+      <input type="search" name="q" placeholder="搜索模块、输入或物理量" aria-label="搜索全部手册" required>
+    </form>
+  </div>
+  <nav class="side-toc" aria-label="全站目录">
+    <section><h2><a href="index.html">使用手册</a></h2>
+      <ul>
+        <li><a href="workflow.html">IMPS框架流程图</a></li>
+        <li><a href="install.html">程序下载与编译</a></li>
+        <li><a href="ipo.html">模块间数据交接</a></li>
+      </ul>
+    </section>
+    <section><h2><a href="index.html#functions">功能介绍</a></h2>
+      <ul>
+        <li><a href="coupling.html">正向平衡-输运迭代</a></li>
+        <li><a href="inverse.html" aria-current="page">逆向平衡-输运求源</a></li>
+        <li><a href="optimization.html">外嵌优化</a></li>
+      </ul>
+    </section>
+    <section><h2><a href="index.html#modules">程序模块</a></h2>
+      <ul>
+        <li><a href="vmec.html">VMEC</a></li>
+        <li><a href="desc.html">DESC</a></li>
+        <li><a href="t3d.html">T3D</a></li>
+        <li><a href="sfincs.html">SFINCS</a></li>
+        <li><a href="io.html">IMPS-IO</a></li>
+      </ul>
+    </section>
+  </nav>
+</aside>
+<div class="doc-body" id="top"><div class="doc-sheet">
+  <nav class="crumbs" aria-label="面包屑"><a href="../index.html">手册首页</a><span aria-hidden="true">›</span><a href="index.html#functions">功能介绍</a><span aria-hidden="true">›</span>逆向平衡-输运求源</nav>
+  <main id="main" class="document">
+    <h1>逆向平衡-输运求源</h1>
+    <div class="topic">
+<p>给定各组分的目标密度和温度，维持这些剖面需要怎样的供料、加热或排出分布？对每个设计，先求与目标剖面相容的平衡，再从稳态守恒方程反求源项。</p>
+<figure class="scheme route">
+  <figcaption>逆向路径：目标剖面保持不变，不执行正向输运的时间推进。</figcaption>
+  <div class="steps">
+    <div class="box transfer"><b>01</b><strong><a href="#target">指定目标剖面</a></strong><small>各组分密度和温度</small></div>
+    <span class="arrow manual" aria-label="交接输入"></span>
+    <div class="box equilibrium"><b>02</b><strong><a href="#target">求匹配平衡</a></strong><small>VMEC 或 DESC</small></div>
+    <span class="arrow" aria-label="传递结果"></span>
+    <div class="box transport"><b>03</b><strong><a href="#balance">T3D 逆向求源</a></strong><small>通量与已知源项</small></div>
+    <span class="arrow manual" aria-label="交接输入"></span>
+    <div class="box design"><b>04</b><strong><a href="#engineering">检验可达性</a></strong><small>源分布与设备限值</small></div>
+  </div>
+  <div class="key"><span>计算顺序</span><span class="manual">人工或 Agent 交接</span></div>
+</figure>
+<h2 id="target">目标剖面与平衡<a class="headerlink" aria-label="链接至目标剖面与平衡" href="#target">¶</a></h2>
+<ol>
+<li>确认目标剖面满足准中性和边界条件。按<a href="coupling.html#pressure">全组分热压强</a>重建平衡所需的全域压强，另给电流或旋转变换约束。用 VMEC 或 DESC 求解并检验平衡。</li>
+<li>把该平衡和同一组目标剖面交给 <a href="t3d.html">T3D</a>，选择要反求的粒子或能量通道。给定独立于待求源的通量模型；不能用从源项反推通量的 <code>PowerBalance</code> 模型。</li>
+<li>冻结平衡与剖面，计算各磁面上的通量和已知源。按壳层求解收支，不迭代更新目标剖面。外接程序仍可能需要多磁面求解或内部迭代。</li>
+</ol>
+<h2 id="balance">由穿面输运量求源项<a class="headerlink" aria-label="链接至由穿面输运量求源项" href="#balance">¶</a></h2>
+<p>令 <i>F</i> 为穿过整个磁面的粒子流率或功率，向外为正。第 <i>j</i> 个壳层的体积为 Δ<i>V</i><sub>j</sub>。稳态时，维持该剖面所需的总源密度为</p>
+<div class="formula" tabindex="0"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow><msub><mi>S</mi><mrow><mtext>req</mtext><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo>
+<mfrac><mrow><msub><mi>F</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msub>
+<mo>−</mo><msub><mi>F</mi><mrow><mi>j</mi><mo>−</mo><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msub></mrow>
+<mrow><mi>Δ</mi><msub><mi>V</mi><mi>j</mi></msub></mrow></mfrac></mrow>
+</math></div>
+<p>轴处穿面总流率取零。<i>N</i> 个剖面节点对应 <i>N</i> − 1 个活动壳层，最外节点给定边界值。输出的功率密度以 MW/m³ 计，粒子源密度以 10<sup>20</sup> m<sup>−3</sup> s<sup>−1</sup> 计。</p>
+<ul>
+<li><strong>总源需求</strong> <code>required_total</code>：上式的净流出量除以壳层体积。</li>
+<li><strong>所需外源</strong> <code>required_external</code>：总源需求减去带符号的内部源汇，如碰撞交换、α 加热和辐射损失。</li>
+<li><strong>需调整的外源</strong> <code>additional</code>：所需外源再减去已给定的辅助源和外部程序计算的已知源。</li>
+</ul>
+<p>例如某壳层需外部加热 2 MW/m³，已有加热 3 MW/m³，则增量为 −1 MW/m³，表示应减少已有加热。只有所需外源本身为负，才表示该通道需要净外部损失。</p>
+<h2 id="engineering">工程可达性与正向复核<a class="headerlink" aria-label="链接至工程可达性与正向复核" href="#engineering">¶</a></h2>
+<p>从 <code>*.inverse.nc</code> 或 <code>*.inverse.csv</code> 提取所需外源的径向分布和体积分。核对设备可提供的沉积位置、宽度、功率或粒子供给能力。可将超限量及分布偏差交给<a href="optimization.html">外嵌优化</a>，每次设计改变后重算平衡与源需求。</p>
+<p>若要验证真实装置能否实现目标，使用可实现的沉积或供料模型做<a href="coupling.html">正向复算</a>，比较预测剖面与目标。直接回填反求得到的源项仅能检验模型内部一致性。</p>
+    </div>
+    <nav aria-label="章节导览" class="reading-order"><a href="coupling.html" rel="prev">← 正向平衡-输运迭代</a><a href="optimization.html" rel="next">外嵌优化 →</a></nav>
+  </main>
+  <footer class="doc-footer">
+    <a href="https://github.com/Yihui-L/IMPS-websites/tree/main/Source-Code/IMPS">IMPS 源码</a>
+    <a href="https://github.com/Yihui-L/IMPS-websites/blob/main/Source-Code/SOURCE_VERSION.md">版本与来源</a>
+    <a href="#top">回到页首 ↑</a>
+  </footer>
+</div></div>
+</body>
+</html>
