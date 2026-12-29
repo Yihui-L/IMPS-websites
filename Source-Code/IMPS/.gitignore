@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+/runs/
+/validation/
+/stage/
+/build-local/
+/private-deps/
+/free_reference/
+/examples/w7x_eim_free/
+/.venv/

@@ -1,0 +1,66 @@
+# Fixed equilibrium smoke test. Run from the T3D-lyh root with the desc extra.
+# The transport profiles below are illustrative, not inferred from the QH file.
+[framework.grid]
+N_radial = 9
+rho_edge = 0.7
+flux_label = "torflux"
+
+[framework.geometry]
+geo_option = "desc"
+geo_file = "tests/data/desc_QH.h5"
+desc_index = -1
+evolve_equilibrium = false
+
+[framework.acceleration]
+desc_device = "cpu"
+
+[framework.time]
+use_SI = true
+N_steps = 2
+dtau = 1e-7
+dtau_max = 1e-7
+t_max = 2e-7
+alpha = 1.0
+
+[framework.solver]
+max_newton_iter = 10
+newton_threshold = 1e-11
+newton_tolerance = 1e-10
+rms_converged = 0.0
+
+[framework.inverse]
+enabled = false
+particle_species = ["hydrogen"]
+power_species = ["hydrogen", "electron"]
+
+[[framework.species]]
+type = "hydrogen"
+density = {core = 0.35, edge = 0.29, alpha = 1, evolve = true}
+temperature = {core = 1.0, edge = 0.8, evolve = true}
+
+[[framework.species]]
+type = "electron"
+qneut_species = true
+density = {core = 0.35, edge = 0.29, alpha = 1, evolve = false}
+temperature = {core = 1.2, edge = 0.8, alpha = 2, evolve = true}
+
+[framework.output]
+output_netcdf = true
+output_adios2 = true
+n_write = 2
+
+[source.builtin]
+collisions = true
+alpha_heating = false
+radiation = false
+turbulent_exchange = false
+
+[source.builtin.aux.hydrogen]
+particle = {integrated = 0.01}
+power = {integrated = 0.02}
+
+[source.builtin.aux.electron]
+power = {integrated = 0.03}
+
+[flux.builtin.ReLU]
+D_neo = 0.05

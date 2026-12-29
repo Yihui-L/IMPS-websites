@@ -1,0 +1,11 @@
+#!/bin/sh
+# Resolve the package independently of the working directory.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+py=${IMPS_PYTHON:-python3}
+extra=${IMPS_EXTRA_PACKAGES:-}
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$root${extra:+:$extra}${PYTHONPATH:+:$PYTHONPATH}"
+export OPENBLAS_NUM_THREADS=${IMPS_BLAS_THREADS:-1}
+export OMP_NUM_THREADS=${IMPS_OMP_THREADS:-1}
+exec "$py" -m imps "$@"

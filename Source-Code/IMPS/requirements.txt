@@ -1,0 +1,13 @@
+# IMPS driver and headless ReLU workflow (Python >=3.11)
+numpy
+scipy
+netCDF4
+h5py
+f90nml
+matplotlib
+adios2
+pandas
+termcolor
+joblib
+# Optional native DESC input: install desc-opt==0.17.4 separately.
+# The VMEC and SFINCS executables are not Python dependencies.

@@ -1,0 +1,33 @@
+# IMPS | Integrated modeling program for stellarators
+# 首个示例：W7-X 固定边界 + 热压强反馈；不是原版 W7-X ReLU 的同一个平衡。
+# 在 IMPS 目录运行： ./run-imps examples/w7x_fixed.toml
+# 同一配置只做固定几何对照： ./run-imps examples/w7x_fixed.toml --fixed-geometry
+
+[workflow]
+max_iterations = 12        # 最多重算 VMEC 次数；最终必须在新几何上复算输运
+pressure_relaxation = 1.0  # 1=使用完整热压强更新；减小只松弛压强输入
+pressure_rtol = 3e-4       # 未松弛的全域压强缺陷
+profile_rtol = 3e-4        # 各组分密度、温度相邻轮的最大相对 L∞ 变化
+geometry_rtol = 3e-4       # 相邻平衡几何量变化（含体积与旋转变换）
+
+[equilibrium]
+backend = "vmec_fixed"
+template = "input.w7x_imps"   # 相对于本 TOML；保留原固定边界及电流/ι约束
+executable = "xvmec2000"  # PATH 或相对于本 TOML 的可执行文件路径
+threads = 1
+timeout_s = 300
+
+[transport]
+backend = "t3d"
+template = "t3d_fixed.in"     # 原生 T3D 输入；物种、ReLU 和源项在此设置
+source_tree = "../modules/T3D-lyh"   # 默认复用驱动的 Python 解释器
+balance_rtol = 1e-5
+balance_atol_W = 0.01
+rate_atol_per_s = 1e-3
+timeout_s = 300
+
+[pressure]
+grid_points = 65            # s = 归一化环向磁通，覆盖 [0, 1]
+axis = "flat_to_first_node" # 轴心至最内 T3D 节点取常压
+outer = "pchip_to_edge"     # 在 s 空间按形状保持三次插值延至指定 LCFS 压强
+edge_pressure_pa = 0.0      # 只在 LCFS 取此值，不是输运域外端的压强

@@ -1,0 +1,66 @@
+# Run from the T3D-lyh checkout. Uniform heating balances prescribed heat flow.
+
+[framework.grid]
+N_radial = 5
+rho_edge = 0.9
+flux_label = "rminor"
+
+[framework.time]
+use_SI = true
+alpha = 1
+dtau = 0.025
+dtau_max = 0.025
+t_max = 0.05
+N_steps = 2
+
+[framework.solver]
+newton_threshold = 1e-11
+newton_tolerance = 1e-10
+
+[framework.geometry]
+geo_option = "basic"
+AspectRatio = 4.0
+
+[framework.rescale]
+enabled = true
+L_def = "minor"
+a_minor = 0.7
+Ba = 2.4
+
+[[framework.species]]
+type = "hydrogen"
+qneut_species = true
+density = {core = 2.0, edge = 1.8, evolve = false}
+temperature = {core = 3.0, edge = 2.0, evolve = true}
+
+[[framework.species]]
+type = "electron"
+density = {core = 2.0, edge = 1.8, evolve = false}
+temperature = {core = 4.5, edge = 3.3, evolve = false}
+
+[framework.output]
+output_netcdf = true
+output_adios2 = false
+
+[source.builtin]
+collisions = false
+alpha_heating = false
+radiation = false
+bremsstrahlung = false
+turbulent_exchange = false
+
+[source.file]
+type = "ascii"
+file = "tests/regression/modular-heating.dat"
+columns = ["rho", "Sp_H"]
+
+[source.file.species.hydrogen]
+power = {keys = ["Sp_H"]}
+
+[flux.file]
+type = "ascii"
+file = "tests/regression/modular-heat-flux.dat"
+columns = ["rho", "Q_H"]
+
+[flux.file.species.hydrogen]
+heat = {keys = ["Q_H"]}

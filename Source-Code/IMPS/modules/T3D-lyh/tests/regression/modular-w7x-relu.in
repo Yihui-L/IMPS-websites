@@ -1,0 +1,65 @@
+# Run from the T3D-lyh checkout. Same transport problem as test-w7x-relu.in.
+
+[framework.grid]
+N_radial = 9
+rho_edge = 0.7
+flux_label = "torflux"
+
+[framework.time]
+dtau = 0.1
+t_max = 10.0
+alpha = 1.0
+
+[framework.solver]
+newton_tolerance = 0.02
+newton_threshold = 0.01
+max_newton_iter = 3
+
+[framework.geometry]
+geo_option = "vmec"
+geo_file = "tests/data/wout_w7x.nc"
+evolve_equilibrium = false
+
+[framework.acceleration]
+jacobian_backend = "auto"
+vmec_area_backend = "numpy"
+warp_device = "cuda:0"
+
+[[framework.species]]
+type = "hydrogen"
+density = {core = 0.35, edge = 0.29, alpha = 1, evolve = false}
+temperature = {core = 1.0, edge = 0.8, evolve = true}
+
+[[framework.species]]
+type = "electron"
+density = {core = 0.35, edge = 0.29, alpha = 1, evolve = false}
+temperature = {core = 6.7, edge = 0.8, alpha = 2, evolve = false}
+
+[framework.output]
+output_netcdf = true
+output_adios2 = true
+
+[source.builtin]
+collisions = true
+alpha_heating = false
+radiation = false
+turbulent_exchange = false
+
+[source.builtin.aux.hydrogen]
+particle = {height = 0, width = 0.2, center = 0.5}
+power = {height = 0, width = 0.2, center = 0.4}
+
+[source.builtin.aux.electron]
+particle = {height = 0, width = 0.2, center = 0.5}
+power = {height = 0, width = 0.2, center = 0.5}
+
+[flux.builtin.ReLU]
+D_neo = 0.0
+
+[flux.builtin.ReLU.species.hydrogen]
+density = {critical_gradient = 100, slope = 0}
+pressure = {critical_gradient = 0.1, slope = 1.2}
+
+[flux.builtin.ReLU.species.electron]
+density = {critical_gradient = 100, slope = 0}
+pressure = {critical_gradient = 100, slope = 0}
