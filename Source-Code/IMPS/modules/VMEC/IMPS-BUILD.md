@@ -26,3 +26,8 @@ checks SHA-256 before and after copying the three files into that private
 directory. It does not download files or change the solver equations.
 Keep the build tree private and out of version control. The executables
 are `bin/xvmec2000` and `bin/vmec_cpu_input` under the build directory.
+
+The upstream debug-only link `VMEC2000/Debug/makeparvmec` pointed to a
+missing file. It is omitted so that source archives can be unpacked and
+published without dereferencing a dangling link. The active Makefiles
+and the CPU build use `makevmec2000`.
