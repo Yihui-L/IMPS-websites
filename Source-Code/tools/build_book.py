@@ -11,8 +11,9 @@ SRC = TOOLS.parent
 ROOT = SRC.parent
 SITE = "https://yihui-l.github.io/IMPS-websites/"
 GITHUB = "https://github.com/Yihui-L/IMPS-websites"
+PROGRAM_NAME = "Integrated Modeling Program for Stellarators"
 PAGES = {
-    "home": "IMPS",
+    "home": "IMPS · 仿星器集成建模程序",
     "index": "使用手册",
     "workflow": "IMPS框架流程图",
     "install": "程序下载与编译",
@@ -50,6 +51,7 @@ def render(key, body):
     prefix = "Source-Code/" if key == "home" else ""
     home = "index.html" if prefix else "../index.html"
     title = PAGES[key]
+    page_title = f"{title} | {PROGRAM_NAME}" if key == "home" else f"{title} · IMPS 仿星器集成建模手册"
     canonical = SITE if prefix else SITE + "Source-Code/" + path(key).name
 
     def link(k, label=None, rel=""):
@@ -89,7 +91,7 @@ def render(key, body):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title} · IMPS 仿星器集成建模手册</title>
+  <title>{page_title}</title>
   <link rel="canonical" href="{canonical}">
   <link rel="stylesheet" href="{prefix}styles.css">{scripts}
 </head>
@@ -102,7 +104,7 @@ def render(key, body):
         <ellipse cx="20" cy="20" rx="16" ry="9" transform="rotate(-30 20 20)"/>
         <ellipse cx="20" cy="20" rx="12" ry="6.5" transform="rotate(-30 20 20)"/>
         <ellipse cx="20" cy="20" rx="7.9" ry="4" transform="rotate(-30 20 20)"/>
-      </svg><span>IMPS<small>仿星器集成建模手册</small></span>
+      </svg><span>IMPS<small lang="en">{PROGRAM_NAME}</small></span>
     </a>
     <form class="side-search" role="search" action="{prefix}search.html" method="get">
       <input type="search" name="q" placeholder="搜索模块、输入或物理量" aria-label="搜索全部手册" required>
@@ -214,6 +216,7 @@ def build(check):
     sections = []
     for key in PAGES:
         fragment = (TOOLS / "chapters" / f"{key}.inc").read_text(encoding="utf8").strip()
+        fragment = fragment.replace("{{program_name}}", PROGRAM_NAME)
         pages[path(key)] = render(key, fragment)
         if key != "search":
             sections.extend(Chapter(key, fragment).sections)

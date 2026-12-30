@@ -1,25 +1,25 @@
 const impsIndex = [
   [
     "../index.html",
-    "IMPS",
+    "IMPS · 仿星器集成建模程序",
     "",
-    "IMPS（Integrated Modeling Program for Stellarators）面向仿星器稳态运行方案设计。可从已知加热与供料出发预测剖面，也可从目标剖面反求外源，再把结果用于边界或线圈优化。"
+    "Integrated Modeling Program for Stellarators IMPS 面向仿星器稳态运行方案设计。可从已知加热与供料出发预测剖面，也可从目标剖面反求外源，再把结果用于边界或线圈优化。"
   ],
   [
     "../index.html#manual",
-    "IMPS",
+    "IMPS · 仿星器集成建模程序",
     "使用手册",
     "IMPS框架流程图 展示平衡、输运与优化之间的数据流。初次使用请先查看 程序下载与编译 ，已有计算文件时可直接查阅 模块间数据交接 。"
   ],
   [
     "../index.html#functions",
-    "IMPS",
+    "IMPS · 仿星器集成建模程序",
     "功能介绍",
     "正向平衡-输运迭代 给定供料和加热，平衡与密度、温度剖面如何达到稳态？ 逆向平衡-输运求源 要维持指定剖面，每个磁面内需要多少粒子和能量输入？ 外嵌优化 改变边界或线圈后，如何同时满足输运、稳定性和工程约束？"
   ],
   [
     "../index.html#modules",
-    "IMPS",
+    "IMPS · 仿星器集成建模程序",
     "程序模块",
     "三维平衡： VMEC 或 DESC · 径向输运： T3D · 新经典计算： SFINCS · 数据转换： IMPS-IO"
   ],

@@ -5,8 +5,8 @@
 | 项目 | 版本 |
 | --- | --- |
 | 来源 | `IMPS-docs` · `main` · `IMPS/` |
-| 来源提交 | `787dca5500e6afcad4c6c6c77efe78904084e835` |
-| Git 源码树 | `ef7783184c3bf83926c4a45843b1f9715c47714d` |
+| 来源提交 | `d094fe8b0353daa33fb17def77d039741d375392` |
+| Git 源码树 | `c6168d7d9e15fe1ea7a3785d7a58f4b833bd9651` |
 | 本仓库 | `IMPS-websites` · `main` · `Source-Code/IMPS/` |
 
 [模块来源、许可证与上游版本](IMPS/modules/README.md) · [构建说明](IMPS/modules/VMEC/IMPS-BUILD.md) · [验证记录](IMPS/tests/VALIDATION.md) · [离线交接](IMPS/AGENTS.md)。

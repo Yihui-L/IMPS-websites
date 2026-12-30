@@ -1,4 +1,5 @@
-<p>IMPS（Integrated Modeling Program for Stellarators）面向仿星器稳态运行方案设计。可从已知加热与供料出发预测剖面，也可从目标剖面反求外源，再把结果用于边界或线圈优化。</p>
+<p lang="en"><strong>{{program_name}}</strong></p>
+<p>IMPS 面向仿星器稳态运行方案设计。可从已知加热与供料出发预测剖面，也可从目标剖面反求外源，再把结果用于边界或线圈优化。</p>
 <h2 id="manual">使用手册</h2>
 <p><a href="Source-Code/workflow.html">IMPS框架流程图</a> 展示平衡、输运与优化之间的数据流。初次使用请先查看<a href="Source-Code/install.html">程序下载与编译</a>，已有计算文件时可直接查阅<a href="Source-Code/ipo.html">模块间数据交接</a>。</p>
 <h2 id="functions">功能介绍</h2>

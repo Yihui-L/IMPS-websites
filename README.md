@@ -1,4 +1,6 @@
-# IMPS 仿星器集成建模
+# IMPS · 仿星器集成建模程序
+
+**Integrated Modeling Program for Stellarators**
 
 [进入 IMPS 手册](https://yihui-l.github.io/IMPS-websites/)
 
